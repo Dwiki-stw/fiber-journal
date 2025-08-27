@@ -1,6 +1,9 @@
 package model
 
+import "gorm.io/gorm"
+
 type User struct {
+	gorm.Model
 	ID        int    `json:"id"`
 	Nama      string `json:"nama"`
 	Email     string `json:"email"`
