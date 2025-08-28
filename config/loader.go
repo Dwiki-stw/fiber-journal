@@ -27,6 +27,7 @@ func Get() *Config {
 			Pass: os.Getenv("DB_PASS"),
 			SSL:  os.Getenv("DB_SSLMODE"),
 		},
+		JwtKey: []byte(os.Getenv("JWT_KEY")),
 	}
 
 }
