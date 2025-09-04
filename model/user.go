@@ -9,4 +9,6 @@ type User struct {
 	Name  string
 	Email string
 	Pass  string
+
+	Journal []Journal `gorm:"foreignKey:CreatorID"`
 }

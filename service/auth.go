@@ -5,10 +5,10 @@ import (
 	"errors"
 	"fiber-journal/domain"
 	"fiber-journal/dto"
+	"fiber-journal/helpers"
 	"fiber-journal/model"
 	"time"
 
-	"github.com/golang-jwt/jwt/v5"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -33,15 +33,13 @@ func (a *authService) Login(ctx context.Context, req *dto.LoginRequest) (*dto.Lo
 		return nil, errors.New("invalid password or email")
 	}
 
-	//create jwt token
-	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
-		"user_id": user.ID,
-		"email":   user.Email,
-		"exp":     time.Now().Add(time.Hour * 72).Unix(),
-	})
-
-	tokenString, err := token.SignedString(a.jwtKey)
-
+	tokenInfo := helpers.Claims{
+		UserID: user.ID,
+		Name:   user.Name,
+		Email:  user.Email,
+		Exp:    time.Now().Add(time.Hour * 72).Unix(),
+	}
+	token, err := helpers.CreateToken(&tokenInfo, a.jwtKey)
 	if err != nil {
 		return nil, errors.New("could not generate token")
 	}
@@ -49,7 +47,7 @@ func (a *authService) Login(ctx context.Context, req *dto.LoginRequest) (*dto.Lo
 	resp := dto.LoginResponse{
 		ID:    user.ID,
 		Name:  user.Name,
-		Token: tokenString,
+		Token: *token,
 	}
 
 	return &resp, nil

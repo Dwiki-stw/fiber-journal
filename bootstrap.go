@@ -14,8 +14,9 @@ import (
 )
 
 type AppDependencies struct {
-	DB          *gorm.DB
-	AuthHandler *handler.AuthHandler
+	DB             *gorm.DB
+	AuthHandler    *handler.AuthHandler
+	JournalHandler *handler.JournalHandler
 }
 
 func Bootstrap() (*fiber.App, *config.Config, *AppDependencies) {
@@ -24,26 +25,32 @@ func Bootstrap() (*fiber.App, *config.Config, *AppDependencies) {
 	//init Database
 	db := database.GetConnection(conf.Database)
 	db.AutoMigrate(&model.User{})
+	db.AutoMigrate(&model.Journal{})
 
 	//init Repository
 	authRepo := repository.NewAuth(db)
+	journalRepo := repository.NewJournal(db)
 
 	//init Service
 	authService := service.NewAuthService(authRepo, conf.JwtKey)
+	journalService := service.NewJournalService(journalRepo)
 
 	//init handler
 	authHandler := handler.NewAuthHandler(authService)
+	journalHandler := handler.NewJournalHandler(journalService, conf.JwtKey)
 
 	//init Fiber App
 	app := fiber.New()
 
 	//setup handler
 	router.SetupRouter(app, &handler.Handlers{
-		Auth: authHandler,
+		Auth:    authHandler,
+		Journal: journalHandler,
 	})
 
 	return app, conf, &AppDependencies{
-		DB:          db,
-		AuthHandler: authHandler,
+		DB:             db,
+		AuthHandler:    authHandler,
+		JournalHandler: journalHandler,
 	}
 }
