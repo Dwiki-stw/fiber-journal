@@ -43,7 +43,7 @@ func Bootstrap() (*fiber.App, *config.Config, *AppDependencies) {
 	app := fiber.New()
 
 	//setup handler
-	router.SetupRouter(app, &handler.Handlers{
+	router.SetupRouter(app, conf.JwtKey, &handler.Handlers{
 		Auth:    authHandler,
 		Journal: journalHandler,
 	})

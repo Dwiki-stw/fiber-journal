@@ -5,9 +5,7 @@ import (
 	"errors"
 	"fiber-journal/domain"
 	"fiber-journal/dto"
-	"fiber-journal/helpers"
 	"strconv"
-	"strings"
 
 	"github.com/gofiber/fiber/v2"
 )
@@ -23,22 +21,7 @@ func NewJournalHandler(service domain.JournalService, jwtKey []byte) *JournalHan
 
 func (h *JournalHandler) CreateJournal(c *fiber.Ctx) error {
 	var req dto.CreateJournalRequest
-
-	authHeader := c.Get("Authorization")
-	token := strings.TrimPrefix(authHeader, "Bearer ")
-	token = strings.TrimSpace(token)
-
-	claims, err := helpers.ExtractToken(token, h.jwtKey)
-	if err != nil {
-		return c.Status(fiber.ErrBadRequest.Code).JSON(fiber.Map{
-			"status":  fiber.ErrBadRequest,
-			"message": "invalid token",
-			"error": fiber.Map{
-				"code":    "INVALID_PAYLOAD",
-				"details": err.Error(),
-			},
-		})
-	}
+	userId := c.Locals("userID").(uint)
 
 	if err := c.BodyParser(&req); err != nil {
 		return c.Status(fiber.ErrBadRequest.Code).JSON(fiber.Map{
@@ -51,7 +34,7 @@ func (h *JournalHandler) CreateJournal(c *fiber.Ctx) error {
 		})
 	}
 
-	err = h.service.CreateJournal(context.Background(), &req, claims.UserID)
+	err := h.service.CreateJournal(context.Background(), &req, userId)
 	if err != nil {
 		return c.Status(fiber.ErrBadRequest.Code).JSON(fiber.Map{
 			"status":  fiber.ErrInternalServerError,
@@ -188,23 +171,9 @@ func (h *JournalHandler) FindJournalByID(c *fiber.Ctx) error {
 }
 
 func (h *JournalHandler) FindJournalsByUser(c *fiber.Ctx) error {
-	authHeader := c.Get("Authorization")
-	token := strings.TrimPrefix(authHeader, "Bearer ")
-	token = strings.TrimSpace(token)
+	userId := c.Locals("userID").(uint)
 
-	claims, err := helpers.ExtractToken(token, h.jwtKey)
-	if err != nil {
-		return c.Status(fiber.ErrBadRequest.Code).JSON(fiber.Map{
-			"status":  fiber.ErrBadRequest,
-			"message": "login required",
-			"data":    nil,
-			"error": fiber.Map{
-				"code":    "LOGIN_REQUIRED",
-				"details": err.Error(),
-			},
-		})
-	}
-	journals, err := h.service.FindJournalByUser(context.Background(), claims.UserID)
+	journals, err := h.service.FindJournalByUser(context.Background(), userId)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"status":  fiber.StatusInternalServerError,
