@@ -33,8 +33,17 @@ func (j *journalService) CreateJournal(ctx context.Context, req *dto.CreateJourn
 	return j.repo.Create(ctx, &journal)
 }
 
-func (j *journalService) DeleteJournal(ctx context.Context, id uint) error {
-	return j.repo.Delete(ctx, id)
+func (j *journalService) DeleteJournal(ctx context.Context, journalId uint, userId uint) error {
+	jounal, err := j.repo.FindByID(ctx, journalId)
+	if err != nil {
+		return err
+	}
+
+	if jounal.CreatorID != userId {
+		return errors.New("you not the owner of this journal")
+	}
+
+	return j.repo.Delete(ctx, journalId)
 }
 
 func (j *journalService) FindJournalByID(ctx context.Context, id uint) (*dto.JournalResponse, error) {

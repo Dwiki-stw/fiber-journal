@@ -19,5 +19,5 @@ type JournalService interface {
 	FindJournalByID(ctx context.Context, id uint) (*dto.JournalResponse, error)
 	FindJournalByUser(ctx context.Context, userID uint) ([]dto.MyJournalResponse, error)
 	UpdateJournal(ctx context.Context, req *dto.UpdateJournalRequest, id uint) error
-	DeleteJournal(ctx context.Context, id uint) error
+	DeleteJournal(ctx context.Context, journalId uint, userId uint) error
 }

@@ -53,6 +53,7 @@ func (h *JournalHandler) CreateJournal(c *fiber.Ctx) error {
 }
 
 func (h *JournalHandler) DeleteJournal(c *fiber.Ctx) error {
+	userId := c.Locals("userID").(uint)
 	idParams := c.Params("id")
 	idUint64, err := strconv.ParseUint(idParams, 10, 64)
 	if err != nil {
@@ -67,7 +68,7 @@ func (h *JournalHandler) DeleteJournal(c *fiber.Ctx) error {
 	}
 
 	id := uint(idUint64)
-	err = h.service.DeleteJournal(context.Background(), id)
+	err = h.service.DeleteJournal(context.Background(), id, userId)
 	if err != nil {
 		return c.Status(fiber.ErrBadRequest.Code).JSON(fiber.Map{
 			"status":  fiber.ErrBadRequest,
