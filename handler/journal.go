@@ -5,9 +5,11 @@ import (
 	"errors"
 	"fiber-journal/domain"
 	"fiber-journal/dto"
+	"fmt"
 	"strconv"
 
 	"github.com/gofiber/fiber/v2"
+	"gorm.io/gorm"
 )
 
 type JournalHandler struct {
@@ -155,6 +157,17 @@ func (h *JournalHandler) FindJournalByID(c *fiber.Ctx) error {
 	id := uint(idUint64)
 
 	resp, err := h.service.FindJournalByID(context.Background(), id)
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
+			"status":  fiber.StatusNotFound,
+			"message": fmt.Sprintf("journal with ID %v not found", id),
+			"data":    nil,
+			"error": fiber.Map{
+				"code":    "NOT_FOUND",
+				"details": err.Error(),
+			},
+		})
+	}
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"status":  fiber.StatusInternalServerError,
@@ -177,7 +190,7 @@ func (h *JournalHandler) FindJournalByID(c *fiber.Ctx) error {
 func (h *JournalHandler) FindJournalsByUser(c *fiber.Ctx) error {
 	userId := c.Locals("userID").(uint)
 
-	journals, err := h.service.FindJournalByUser(context.Background(), userId)
+	resp, err := h.service.FindJournalByUser(context.Background(), userId)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"status":  fiber.StatusInternalServerError,
@@ -192,7 +205,7 @@ func (h *JournalHandler) FindJournalsByUser(c *fiber.Ctx) error {
 	return c.Status(fiber.StatusCreated).JSON(fiber.Map{
 		"status":  fiber.StatusCreated,
 		"message": "journals retrieved successfully",
-		"data":    journals,
+		"data":    resp,
 		"error":   nil,
 	})
 }

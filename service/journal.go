@@ -59,7 +59,7 @@ func (j *journalService) FindJournalByID(ctx context.Context, id uint) (*dto.Jou
 
 	journal, err := j.repo.FindByID(ctx, id)
 	if err != nil {
-		return nil, errors.New(err.Error())
+		return nil, err
 	}
 
 	return &dto.JournalResponse{
@@ -87,10 +87,6 @@ func (j *journalService) FindJournalByUser(ctx context.Context, userID uint) ([]
 		return nil, errors.New(err.Error())
 	}
 
-	if journals == nil {
-		return []dto.MyJournalResponse{}, nil
-	}
-
 	for _, j := range journals {
 		response = append(response, dto.MyJournalResponse{
 			ID:              j.ID,
@@ -104,6 +100,10 @@ func (j *journalService) FindJournalByUser(ctx context.Context, userID uint) ([]
 			CreatedAt:       j.CreatedAt,
 			UpdatedAt:       j.UpdatedAt,
 		})
+	}
+
+	if response == nil {
+		return []dto.MyJournalResponse{}, nil
 	}
 
 	return response, nil
