@@ -34,7 +34,7 @@ func (h *JournalHandler) CreateJournal(c *fiber.Ctx) error {
 		})
 	}
 
-	err := h.service.CreateJournal(context.Background(), &req, userId)
+	resp, err := h.service.CreateJournal(context.Background(), &req, userId)
 	if err != nil {
 		return c.Status(fiber.ErrBadRequest.Code).JSON(fiber.Map{
 			"status":  fiber.ErrInternalServerError,
@@ -48,6 +48,7 @@ func (h *JournalHandler) CreateJournal(c *fiber.Ctx) error {
 	return c.Status(fiber.StatusCreated).JSON(fiber.Map{
 		"status":  fiber.StatusCreated,
 		"message": "journal created successfully",
+		"data":    resp,
 		"error":   nil,
 	})
 }
@@ -90,6 +91,8 @@ func (h *JournalHandler) DeleteJournal(c *fiber.Ctx) error {
 func (h *JournalHandler) UpdateJournal(c *fiber.Ctx) error {
 	var req dto.UpdateJournalRequest
 
+	userId := c.Locals("userID").(uint)
+
 	idParams := c.Params("id")
 	idUint64, err := strconv.ParseUint(idParams, 10, 64)
 	if err != nil {
@@ -116,7 +119,7 @@ func (h *JournalHandler) UpdateJournal(c *fiber.Ctx) error {
 		})
 	}
 
-	err = h.service.UpdateJournal(context.Background(), &req, id)
+	err = h.service.UpdateJournal(context.Background(), &req, id, userId)
 	if err != nil {
 		return c.Status(fiber.ErrBadRequest.Code).JSON(fiber.Map{
 			"status":  fiber.ErrInternalServerError,

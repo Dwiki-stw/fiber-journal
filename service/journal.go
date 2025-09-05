@@ -18,7 +18,7 @@ func NewJournalService(repo domain.JournalRepository) domain.JournalService {
 	return &journalService{repo: repo}
 }
 
-func (j *journalService) CreateJournal(ctx context.Context, req *dto.CreateJournalRequest, creatorID uint) error {
+func (j *journalService) CreateJournal(ctx context.Context, req *dto.CreateJournalRequest, creatorID uint) (*dto.CreatedJournalResponse, error) {
 	journal := model.Journal{
 		Title:           req.Title,
 		Content:         req.Content,
@@ -30,7 +30,16 @@ func (j *journalService) CreateJournal(ctx context.Context, req *dto.CreateJourn
 		CreatorID:       creatorID,
 	}
 
-	return j.repo.Create(ctx, &journal)
+	created, err := j.repo.Create(ctx, &journal)
+	if err != nil {
+		return nil, err
+	}
+
+	return &dto.CreatedJournalResponse{
+		ID:        created.ID,
+		Title:     created.Title,
+		CreatedAt: created.CreatedAt,
+	}, nil
 }
 
 func (j *journalService) DeleteJournal(ctx context.Context, journalId uint, userId uint) error {
@@ -78,6 +87,10 @@ func (j *journalService) FindJournalByUser(ctx context.Context, userID uint) ([]
 		return nil, errors.New(err.Error())
 	}
 
+	if journals == nil {
+		return []dto.MyJournalResponse{}, nil
+	}
+
 	for _, j := range journals {
 		response = append(response, dto.MyJournalResponse{
 			ID:              j.ID,
@@ -96,8 +109,17 @@ func (j *journalService) FindJournalByUser(ctx context.Context, userID uint) ([]
 	return response, nil
 }
 
-func (j *journalService) UpdateJournal(ctx context.Context, req *dto.UpdateJournalRequest, id uint) error {
-	journal := model.Journal{
+func (j *journalService) UpdateJournal(ctx context.Context, req *dto.UpdateJournalRequest, id uint, userId uint) error {
+	journal, err := j.repo.FindByID(ctx, id)
+	if err != nil {
+		return err
+	}
+
+	if journal.CreatorID != userId {
+		return errors.New("you not the owner of this journal")
+	}
+
+	journalNew := model.Journal{
 		Model:           gorm.Model{ID: id},
 		Title:           req.Title,
 		Content:         req.Content,
@@ -107,5 +129,5 @@ func (j *journalService) UpdateJournal(ctx context.Context, req *dto.UpdateJourn
 		SelfTalk:        req.SelfTalk,
 		IsPrivate:       req.IsPrivate,
 	}
-	return j.repo.Update(ctx, &journal)
+	return j.repo.Update(ctx, &journalNew)
 }

@@ -17,8 +17,13 @@ func NewJournal(db *gorm.DB) domain.JournalRepository {
 	return &journal{db: db}
 }
 
-func (j *journal) Create(ctx context.Context, journal *model.Journal) error {
-	return j.db.WithContext(ctx).Create(journal).Error
+func (j *journal) Create(ctx context.Context, journal *model.Journal) (*model.Journal, error) {
+	err := j.db.WithContext(ctx).Create(journal).Error
+	if err != nil {
+		return nil, err
+	}
+
+	return journal, nil
 }
 
 func (j *journal) Delete(ctx context.Context, id uint) error {
